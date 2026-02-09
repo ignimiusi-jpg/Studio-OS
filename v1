@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudioOS | Audio Engineer Command</title>
+    
+    <!-- TAILWIND CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dark: { 900: '#050505', 800: '#0a0a0a', 700: '#171717' },
+                        brand: { DEFAULT: '#6366f1', glow: '#818cf8', dark: '#4338ca' }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- HTML2PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <!-- REACT & BABEL -->
+    <script type="importmap">
+        {
+            "imports": {
+                "react": "https://esm.sh/react@18.2.0",
+                "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+                "lucide-react": "https://esm.sh/lucide-react@0.344.0"
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- FONTS -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { background-color: #050505; color: #e5e5e5; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+        .glass {
+            background: rgba(20, 20, 20, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+        
+        .timeline-line { position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background: #262626; z-index: 0; }
+        
+        /* PDF EXPORT STYLES */
+        #pdf-content {
+            background: white;
+            color: black;
+            font-family: 'Arial', sans-serif;
+            padding: 40px;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            display: none; /* Hidden by default */
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import React, { useState, useMemo, useRef, useEffect } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            Disc, Users, TrendingUp, FileText, MessageSquare, Map, 
+            Settings, Plus, X, Search, MoreHorizontal, Calendar, 
+            CheckCircle, DollarSign, Wallet, Activity, Target, 
+            ArrowRight, ChevronRight, Zap, Play, Pause, Save,
+            Trash2, Pencil, Download, Printer, Sparkles, Mail, Loader2,
+            Clock, Rocket, Share2, CheckSquare, Send
+        } from 'lucide-react';
+
+        const StudioOS = () => {
+            const [view, setView] = useState('roadmap'); 
+            const [lang, setLang] = useState('es');
+            const apiKey = ""; 
+
+            // --- DATA STATE ---
+            const [clients, setClients] = useState([
+                { id: 1, name: 'Velvet Ropes', type: 'Banda Indie', stage: 'Negociación', value: 2500, contact: 'Hace 1d', notes: 'Buscan sonido vintage. Presupuesto flexible si incluimos mastering.', emailDraft: '' },
+                { id: 2, name: 'Mike (Sony A&R)', type: 'Sello', stage: 'Lead', value: 10000, contact: 'Hace 4d', notes: 'Interesado en mezclas Atmos para catálogo antiguo.', emailDraft: '' },
+            ]);
+
+            const [projects, setProjects] = useState([
+                { id: 101, clientId: 1, track: 'Neon Nights', artist: 'Velvet Ropes', service: 'Mezcla', format: 'Stereo', fee: 350, status: 'Mezcla', due: '2025-11-15' },
+                { id: 102, clientId: 1, track: 'Retro Love', artist: 'Velvet Ropes', service: 'Master', format: 'Stereo', fee: 100, status: 'Completado', due: '2025-11-10' },
+                { id: 103, clientId: 2, track: 'Legacy Collection', artist: 'Sony', service: 'Atmos', format: 'Atmos 7.1.4', fee: 1500, status: 'Prep', due: '2025-12-01' },
+            ]);
+
+            const [financials, setFinancials] = useState({
+                monthlyGoal: 8000,
+                fixedCosts: 1500,
+                subsCost: 150,
+                marketingCost: 300
+            });
+
+            // --- ROADMAP STATE ---
+            const [launchDate, setLaunchDate] = useState(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+            const [strategySecret, setStrategySecret] = useState('');
+            const [roadmapTasks, setRoadmapTasks] = useState({
+                '1': true, '2': true, '3': false, 
+                '4': false, '5': false, 
+                '6': false, '7': false
+            });
+
+            // --- QUOTE STATE ---
+            const [quote, setQuote] = useState({ 
+                clientId: '', 
+                clientName: '', 
+                trackingHrs: 10, 
+                editingHrs: 5, 
+                songs: 1, 
+                isAtmos: false, 
+                includeMastering: true,
+                terms: "50% de depósito requerido para reservar.\n2 Revisiones incluidas por canción.\nArchivos finales en WAV 48kHz/24bit.\nLa sesión comienza a la hora agendada."
+            });
+
+            // --- UI STATE ---
+            const [showModal, setShowModal] = useState(false);
+            const [modalType, setModalType] = useState(null); 
+            const [editingItem, setEditingItem] = useState(null);
+            const [aiChat, setAiChat] = useState([{ role: 'system', text: 'Soy tu estratega de audio. Pregúntame sobre tarifas, contratos o acústica.' }]);
+            const [aiInput, setAiInput] = useState('');
+            const [isAiLoading, setIsAiLoading] = useState(false);
+            const chatEndRef = useRef(null);
+
+            // --- DERIVED METRICS ---
+            const currentRevenue = projects.reduce((acc, p) => acc + Number(p.fee), 0);
+            const totalExpenses = Number(financials.fixedCosts) + Number(financials.subsCost) + Number(financials.marketingCost);
+            const netProfit = currentRevenue - totalExpenses;
+            const profitMargin = currentRevenue > 0 ? ((netProfit / currentRevenue) * 100).toFixed(0) : 0;
+            const gapToGoal = Math.max(0, financials.monthlyGoal - currentRevenue);
+            
+            // Roadmap Metrics
+            const daysToLaunch = Math.ceil((new Date(launchDate) - new Date()) / (1000 * 60 * 60 * 24));
+            const tasksTotal = 7;
+            const tasksDone = Object.values(roadmapTasks).filter(Boolean).length;
+            const readiness = Math.round((tasksDone / tasksTotal) * 100);
+
+            // Quote Metrics
+            const rates = { hourly: 65, mixStereo: 350, mixAtmos: 500, master: 100, editing: 50 };
+            const quoteTotal = (quote.trackingHrs * rates.hourly) + (quote.editingHrs * rates.editing) + (quote.songs * ((quote.isAtmos ? rates.mixAtmos : rates.mixStereo) + (quote.includeMastering ? rates.master : 0)));
+
+            // Phase Completion Logic
+            const phase1Complete = roadmapTasks['1'] && roadmapTasks['2'] && roadmapTasks['3'];
+            const phase2Complete = roadmapTasks['4'] && roadmapTasks['5'] && roadmapTasks['6'];
+
+            // --- EFFECTS ---
+            useEffect(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), [aiChat, view]);
+
+            // --- HANDLERS ---
+            const handleClientSelect = (e) => {
+                const id = Number(e.target.value);
+                const client = clients.find(c => c.id === id);
+                if (client) {
+                    setQuote({ ...quote, clientId: id, clientName: client.name });
+                } else {
+                    setQuote({ ...quote, clientId: '', clientName: '' });
+                }
+            };
+
+            const generatePDF = () => {
+                const element = document.getElementById('pdf-content');
+                element.style.display = 'block';
+                const opt = { margin: 0, filename: `Cotizacion_${quote.clientName.replace(/\s+/g, '_') || 'Studio'}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+                html2pdf().set(opt).from(element).save().then(() => { element.style.display = 'none'; });
+            };
+
+            // --- AI ---
+            const callAI = async (prompt, type = 'chat') => {
+                setIsAiLoading(true);
+                try {
+                    const sysPrompt = type === 'email' 
+                        ? "Eres un experto en negocios musicales. Escribe un email corto, persuasivo y profesional en Español."
+                        : "Eres un ingeniero de sonido experto y mentor de negocios. Responde conciso en Español.";
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], systemInstruction: { parts: [{ text: sysPrompt }] } })
+                    });
+                    const data = await res.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "Error AI";
+                } catch (e) { return "Error de conexión"; } finally { setIsAiLoading(false); }
+            };
+
+            const handleChatSubmit = async () => {
+                if (!aiInput.trim()) return;
+                const msg = aiInput;
+                setAiChat(prev => [...prev, { role: 'user', text: msg }]);
+                setAiInput('');
+                const response = await callAI(msg);
+                setAiChat(prev => [...prev, { role: 'ai', text: response }]);
+            };
+
+            // --- HELPERS ---
+            const cycleStatus = (id) => {
+                setProjects(projects.map(p => {
+                    if (p.id !== id) return p;
+                    const cycle = ['Prep', 'Grabación', 'Mezcla', 'Master', 'Completado'];
+                    const idx = cycle.indexOf(p.status);
+                    return { ...p, status: cycle[(idx + 1) % cycle.length] };
+                }));
+            };
+
+            const deleteItem = (id, type) => {
+                if(!confirm('¿Eliminar?')) return;
+                if(type === 'session') setProjects(projects.filter(p => p.id !== id));
+                if(type === 'client') setClients(clients.filter(c => c.id !== id));
+            };
+
+            const handleSaveItem = () => {
+                if (modalType === 'session') {
+                    const client = clients.find(c => c.id === editingItem.clientId);
+                    const artistName = client ? client.name : (editingItem.artist || 'Desconocido');
+                    
+                    if (editingItem.id) { // Editing existing
+                        setProjects(projects.map(p => p.id === editingItem.id ? { ...editingItem, artist: artistName } : p));
+                    } else { // New
+                        setProjects([...projects, { ...editingItem, id: Date.now(), artist: artistName, hoursSpent: 0 }]);
+                    }
+                } else {
+                    if (editingItem.id) {
+                        setClients(clients.map(c => c.id === editingItem.id ? editingItem : c));
+                    } else {
+                        setClients([...clients, { ...editingItem, id: Date.now(), emailDraft: '' }]);
+                    }
+                }
+                setShowModal(false);
+            };
+
+            // --- COMPONENTS ---
+            const StatCard = ({ label, value, sub, color = 'indigo' }) => (
+                <div className="glass p-6 rounded-2xl relative overflow-hidden group">
+                    <div className={`absolute top-0 right-0 p-16 bg-${color}-500/10 blur-3xl rounded-full group-hover:bg-${color}-500/20 transition-all`}></div>
+                    <p className="text-xs text-zinc-400 uppercase font-bold tracking-wider relative z-10 mb-2">{label}</p>
+                    <p className="text-3xl font-bold text-white relative z-10 font-mono tracking-tight">{value}</p>
+                    {sub && <p className="text-xs text-zinc-500 mt-2 relative z-10">{sub}</p>}
+                </div>
+            );
+
+            const StatusBadge = ({ status }) => {
+                const colors = { 
+                    'Completado': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+                    'Mezcla': 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
+                    'Master': 'bg-violet-500/10 text-violet-400 border-violet-500/20',
+                    'Grabación': 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+                    'Prep': 'bg-zinc-800 text-zinc-400 border-zinc-700'
+                };
+                return <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase border ${colors[status] || colors['Prep']}`}>{status}</span>;
+            };
+
+            const RoadmapItem = ({ phase, title, desc, tasks, isReady = false }) => {
+                const isComplete = tasks.every(t => roadmapTasks[t.id]);
+                // Active logic: If it's Phase 1 (isReady=true), or if previous phase is done.
+                // Also active if ANY task inside is checked (user manual override).
+                const isActive = !isComplete && (isReady || tasks.some(t => roadmapTasks[t.id]));
+                // Locked if not active and not complete
+                const isLocked = !isActive && !isComplete;
+
+                return (
+                    <div className={`relative pl-8 pb-12 group ${isLocked ? 'opacity-40 grayscale' : 'opacity-100'}`}>
+                        {/* Dot */}
+                        <div className={`absolute left-0 top-0 w-14 h-14 rounded-full border-4 flex items-center justify-center text-xl font-bold transition-all duration-500 z-10 
+                            ${isComplete ? 'bg-emerald-500 border-emerald-900 text-black' : isActive ? 'bg-indigo-600 border-indigo-900 text-white shadow-[0_0_30px_rgba(99,102,241,0.5)]' : 'bg-zinc-900 border-zinc-800 text-zinc-600'}`}>
+                            {isComplete ? <CheckCircle size={28} /> : phase}
+                        </div>
+                        
+                        <div className={`glass p-6 rounded-2xl border transition-all duration-300 ${isActive ? 'border-indigo-500/50 bg-indigo-500/5 translate-x-2' : 'border-white/5 hover:border-white/10'}`}>
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 className={`text-lg font-bold ${isActive ? 'text-white' : 'text-zinc-400'}`}>{title}</h3>
+                                    <p className="text-sm text-zinc-500">{desc}</p>
+                                </div>
+                                {isActive && <span className="px-2 py-1 bg-indigo-500/20 text-indigo-400 text-xs font-bold rounded uppercase animate-pulse-slow">En Progreso</span>}
+                                {isLocked && <span className="px-2 py-1 bg-zinc-800 text-zinc-500 text-xs font-bold rounded uppercase">Bloqueado</span>}
+                            </div>
+                            
+                            <div className="space-y-3">
+                                {tasks.map(t => (
+                                    <div 
+                                        key={t.id} 
+                                        onClick={() => !isLocked && setRoadmapTasks(prev => ({...prev, [t.id]: !prev[t.id]}))}
+                                        className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer
+                                            ${roadmapTasks[t.id] ? 'bg-emerald-500/5 border-emerald-500/20' : 'bg-black/20 border-white/5 hover:bg-black/40'}
+                                            ${isLocked ? 'cursor-not-allowed' : ''}
+                                        `}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${roadmapTasks[t.id] ? 'bg-emerald-500 border-emerald-500 text-black' : 'border-zinc-600'}`}>
+                                                {roadmapTasks[t.id] && <CheckSquare size={12}/>}
+                                            </div>
+                                            <span className={`text-sm ${roadmapTasks[t.id] ? 'text-zinc-500 line-through' : 'text-zinc-200'}`}>{t.text}</span>
+                                        </div>
+                                        {t.link && !isLocked && (
+                                            <button onClick={(e) => { e.stopPropagation(); setView(t.link); }} className="text-xs text-indigo-400 hover:text-white flex items-center gap-1 hover:underline">
+                                                Ir <ArrowRight size={10}/>
+                                            </button>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            return (
+                <div className="flex h-screen bg-[#020202] text-zinc-200 font-sans overflow-hidden">
+                    
+                    {/* SIDEBAR */}
+                    <aside className="w-64 bg-dark-900 border-r border-white/5 flex flex-col hidden md:flex z-20">
+                        <div className="p-6 flex items-center gap-3">
+                            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.3)]">
+                                <Zap size={20} className="text-white" fill="currentColor"/>
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-lg tracking-tight text-white leading-none">Studio<span className="text-indigo-500">OS</span></h1>
+                                <p className="text-[9px] text-zinc-500 uppercase tracking-widest mt-1">Command Center</p>
+                            </div>
+                        </div>
+                        <nav className="flex-1 px-4 space-y-1 mt-4">
+                            {[
+                                { id: 'roadmap', label: 'Launch Command', icon: Rocket },
+                                { id: 'clients', label: 'Clientes CRM', icon: Users },
+                                { id: 'projects', label: 'Sesiones', icon: Disc },
+                                { id: 'stats', label: 'Finanzas', icon: TrendingUp },
+                                { id: 'quote', label: 'Cotizador', icon: FileText },
+                                { id: 'ai', label: 'AI Consultant', icon: MessageSquare },
+                            ].map(item => (
+                                <button 
+                                    key={item.id}
+                                    onClick={() => setView(item.id)}
+                                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-300 relative overflow-hidden group ${view === item.id ? 'text-white' : 'text-zinc-500 hover:text-zinc-200'}`}
+                                >
+                                    {view === item.id && <div className="absolute inset-0 bg-indigo-600/10 border-l-4 border-indigo-500"></div>}
+                                    <item.icon size={18} className={`relative z-10 ${view === item.id ? 'text-indigo-400' : 'group-hover:text-white'}`} />
+                                    <span className="relative z-10">{item.label}</span>
+                                </button>
+                            ))}
+                        </nav>
+                    </aside>
+
+                    {/* MAIN CONTENT */}
+                    <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative bg-[url('https://grainy-gradients.vercel.app/noise.svg')]">
+                        
+                        {/* HEADER */}
+                        <header className="h-16 border-b border-white/5 flex items-center justify-between px-8 bg-dark-900/80 backdrop-blur-md sticky top-0 z-20">
+                            <div className="flex items-center gap-4">
+                                <span className="text-sm font-mono text-zinc-500 uppercase tracking-widest">{view} VIEW</span>
+                            </div>
+                            {/* Mobile Nav */}
+                            <div className="md:hidden flex gap-2">
+                                <button onClick={()=>setView('roadmap')} className="p-2 bg-zinc-800 rounded-lg text-zinc-400"><Map size={16}/></button>
+                                <button onClick={()=>setView('projects')} className="p-2 bg-zinc-800 rounded-lg text-zinc-400"><Disc size={16}/></button>
+                                <button onClick={()=>setView('ai')} className="p-2 bg-zinc-800 rounded-lg text-zinc-400"><MessageSquare size={16}/></button>
+                            </div>
+                        </header>
+
+                        <div className="flex-1 overflow-y-auto p-4 md:p-8 relative scroll-smooth">
+                            
+                            {/* --- VIEW: ROADMAP (10X IMPROVEMENT) --- */}
+                            {view === 'roadmap' && (
+                                <div className="max-w-5xl mx-auto space-y-12 animate-in pb-20">
+                                    
+                                    {/* TOP DASHBOARD */}
+                                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                        {/* 1. COUNTDOWN & GOAL */}
+                                        <div className="glass p-8 rounded-3xl relative overflow-hidden group">
+                                            <div className="absolute -right-10 -top-10 w-40 h-40 bg-indigo-500/20 blur-[80px] rounded-full group-hover:bg-indigo-500/30 transition-all duration-500"></div>
+                                            <div className="relative z-10 flex flex-col justify-between h-full">
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-4">
+                                                        <span className="text-xs font-bold text-indigo-400 uppercase tracking-wider border border-indigo-500/30 px-2 py-1 rounded-full bg-indigo-500/10">Misión Activa</span>
+                                                        <Rocket className="text-indigo-400" size={20} />
+                                                    </div>
+                                                    <h2 className="text-3xl font-black text-white leading-tight">Lanzamiento <br/>Estudio V1</h2>
+                                                </div>
+                                                <div className="mt-6">
+                                                    <p className="text-xs text-zinc-500 uppercase font-bold mb-1">Tiempo Restante</p>
+                                                    <div className="flex items-baseline gap-2">
+                                                        <span className="text-5xl font-mono font-bold text-white tracking-tighter">{daysToLaunch}</span>
+                                                        <span className="text-sm text-zinc-400">días</span>
+                                                    </div>
+                                                    <input type="date" value={launchDate} onChange={e=>setLaunchDate(e.target.value)} className="mt-2 bg-transparent text-xs text-zinc-600 border-none outline-none cursor-pointer hover:text-zinc-400" />
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 2. READINESS RADAR */}
+                                        <div className="glass p-8 rounded-3xl flex flex-col items-center justify-center relative overflow-hidden">
+                                            <div className="relative w-40 h-40">
+                                                <svg className="w-full h-full transform -rotate-90 drop-shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                                    <circle cx="80" cy="80" r="70" stroke="#1a1a1a" strokeWidth="12" fill="none" />
+                                                    <circle cx="80" cy="80" r="70" stroke="#6366f1" strokeWidth="12" fill="none" strokeDasharray="439.8" strokeDashoffset={439.8 - (439.8 * readiness) / 100} strokeLinecap="round" className="transition-all duration-1000 ease-out" />
+                                                </svg>
+                                                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                                    <span className="text-4xl font-bold text-white">{readiness}%</span>
+                                                    <span className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">Ready</span>
+                                                </div>
+                                            </div>
+                                            <div className="mt-6 w-full">
+                                                <div className="flex justify-between text-xs text-zinc-400 mb-2">
+                                                    <span>Tareas Críticas</span>
+                                                    <span>{tasksDone}/{tasksTotal}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* 3. DAILY FOCUS (AI POWERED IDEA) */}
+                                        <div className="glass p-8 rounded-3xl flex flex-col relative overflow-hidden border-l-4 border-indigo-500">
+                                            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2"><Target size={18} className="text-indigo-400"/> Enfoque Diario</h3>
+                                            <div className="flex-1 bg-black/20 rounded-xl p-4 border border-white/5 mb-4">
+                                                <p className="text-sm text-zinc-300 leading-relaxed">
+                                                    {!roadmapTasks['3'] ? "🎯 Prioridad: Construye tu lista de 50 clientes potenciales. Usa la pestaña 'Clientes' para empezar." : 
+                                                     !roadmapTasks['4'] ? "📨 Prioridad: Empieza el outreach. Envía 5 correos hoy." : 
+                                                     "🚀 Prioridad: Optimiza tu flujo de trabajo y busca feedback."}
+                                                </p>
+                                            </div>
+                                            <textarea 
+                                                value={strategySecret}
+                                                onChange={e=>setStrategySecret(e.target.value)}
+                                                className="w-full bg-transparent border-t border-white/10 pt-4 text-xs text-zinc-500 resize-none focus:outline-none focus:text-zinc-300 transition-colors"
+                                                placeholder="Notas estratégicas privadas..."
+                                                rows="3"
+                                            ></textarea>
+                                        </div>
+                                    </div>
+
+                                    {/* MAIN TIMELINE */}
+                                    <div className="relative pl-6">
+                                        <div className="timeline-line"></div>
+                                        
+                                        <RoadmapItem 
+                                            phase={1} 
+                                            isReady={true}
+                                            title="Fase 1: Infraestructura (Setup)" 
+                                            desc="Construye los cimientos antes de vender. Sin esto, no escalas."
+                                            tasks={[
+                                                { id: '1', text: 'Definir Tarifas y Nicho de Mercado', link: 'stats' },
+                                                { id: '2', text: 'Configurar Plantilla Maestra en DAW' },
+                                                { id: '3', text: 'Crear Contrato y T&C Estándar', link: 'quote' }
+                                            ]}
+                                        />
+
+                                        <RoadmapItem 
+                                            phase={2} 
+                                            isReady={phase1Complete}
+                                            title="Fase 2: Adquisición (Outreach)" 
+                                            desc="El motor del negocio. Sal a buscar el trabajo."
+                                            tasks={[
+                                                { id: '4', text: 'Llenar CRM con 50 Prospectos Calificados', link: 'clients' },
+                                                { id: '5', text: 'Ejecutar Campaña de 5 Emails/Día' },
+                                                { id: '6', text: 'Cerrar Primeros 3 Clientes de Pago', link: 'projects' }
+                                            ]}
+                                        />
+
+                                        <RoadmapItem 
+                                            phase={3} 
+                                            isReady={phase2Complete}
+                                            title="Fase 3: Escalamiento (Scale)" 
+                                            desc="Optimiza procesos para ganar más trabajando menos."
+                                            tasks={[
+                                                { id: '7', text: 'Automatizar Facturas y Pagos' }
+                                            ]}
+                                        />
+                                        
+                                        {/* END GOAL */}
+                                        <div className="relative pl-8 pt-4 opacity-50 grayscale hover:grayscale-0 transition-all duration-500">
+                                            <div className="absolute left-0 top-6 w-14 h-14 rounded-full border-4 border-dashed border-zinc-700 bg-black flex items-center justify-center z-10 text-zinc-700">
+                                                <Activity />
+                                            </div>
+                                            <div className="glass p-6 rounded-2xl border border-dashed border-zinc-700">
+                                                <h3 className="text-zinc-500 font-bold">Meta Final: Estudio Rentable ($8k/mo)</h3>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* --- VIEW: CLIENTS --- */}
+                            {view === 'clients' && (
+                                <div className="max-w-6xl mx-auto space-y-6 animate-in">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h2 className="text-2xl font-bold text-white">Suite de Clientes</h2>
+                                        <button onClick={() => { setEditingItem(null); setModalType('client'); setShowModal(true); }} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg shadow-indigo-900/20 transition-all">
+                                            <Plus size={16} /> Nuevo Cliente
+                                        </button>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                        {clients.map(client => (
+                                            <div key={client.id} className="glass rounded-2xl p-6 relative group hover:bg-zinc-900/80 transition-all">
+                                                <div className="flex justify-between items-start mb-4">
+                                                    <div>
+                                                        <h3 className="font-bold text-lg text-white">{client.name}</h3>
+                                                        <span className="inline-block px-2 py-0.5 bg-zinc-800 rounded text-[10px] text-zinc-400 uppercase tracking-wider font-bold mt-1">{client.type}</span>
+                                                    </div>
+                                                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <button onClick={() => { setEditingItem(client); setModalType('client'); setShowModal(true); }} className="p-1.5 bg-zinc-800 hover:bg-indigo-600 rounded-lg text-zinc-400 hover:text-white"><Pencil size={14}/></button>
+                                                        <button onClick={() => deleteItem(client.id, 'client')} className="p-1.5 bg-zinc-800 hover:bg-red-600 rounded-lg text-zinc-400 hover:text-white"><Trash2 size={14}/></button>
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-between text-sm py-3 border-b border-white/5 mb-4">
+                                                    <div><p className="text-[10px] text-zinc-500 uppercase">Valor</p><p className="font-mono font-bold text-emerald-400">${client.value}</p></div>
+                                                    <div className="text-right"><p className="text-[10px] text-zinc-500 uppercase">Etapa</p><p className="text-white font-medium">{client.stage}</p></div>
+                                                </div>
+                                                <div className="bg-black/20 p-3 rounded-xl border border-white/5 mb-4">
+                                                    <p className="text-[10px] text-zinc-500 uppercase font-bold mb-1 flex gap-1 items-center"><FileText size={10}/> Notas</p>
+                                                    <p className="text-xs text-zinc-400 italic line-clamp-3">{client.notes || 'Sin notas.'}</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* --- VIEW: SESSIONS (RESTORED) --- */}
+                            {view === 'projects' && (
+                                <div className="max-w-6xl mx-auto space-y-6 animate-in">
+                                    <div className="flex justify-between items-center mb-6">
+                                        <h2 className="text-2xl font-bold text-white">Sesiones Activas</h2>
+                                        <button onClick={() => { setEditingItem(null); setModalType('session'); setShowModal(true); }} className="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 shadow-lg">
+                                            <Plus size={16} /> Nueva Sesión
+                                        </button>
+                                    </div>
+                                    <div className="glass rounded-2xl overflow-hidden">
+                                        <table className="w-full text-left text-sm">
+                                            <thead className="bg-white/5 text-zinc-400 border-b border-white/5 uppercase text-xs">
+                                                <tr>
+                                                    <th className="p-4 font-semibold">Estado</th>
+                                                    <th className="p-4 font-semibold">Proyecto</th>
+                                                    <th className="p-4 font-semibold">Cliente</th>
+                                                    <th className="p-4 font-semibold">Servicio</th>
+                                                    <th className="p-4 font-semibold text-right">Fee</th>
+                                                    <th className="p-4 font-semibold text-right">Acciones</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-white/5">
+                                                {projects.map(p => (
+                                                    <tr key={p.id} className="hover:bg-white/5 transition-colors group">
+                                                        <td className="p-4">
+                                                            <button onClick={() => cycleStatus(p.id)} className="hover:opacity-80 transition-opacity">
+                                                                <StatusBadge status={p.status} />
+                                                            </button>
+                                                        </td>
+                                                        <td className="p-4 font-bold text-white">{p.track}</td>
+                                                        <td className="p-4 text-zinc-400 text-xs">{p.artist || 'Desconocido'}</td>
+                                                        <td className="p-4 text-zinc-300">{p.service} <span className="text-xs text-indigo-400 bg-indigo-500/10 px-1.5 py-0.5 rounded ml-1">{p.format}</span></td>
+                                                        <td className="p-4 text-right font-mono text-white font-bold">${p.fee}</td>
+                                                        <td className="p-4 text-right">
+                                                            <div className="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                                <button onClick={() => { setEditingItem(p); setModalType('session'); setShowModal(true); }} className="text-zinc-400 hover:text-white"><Pencil size={14}/></button>
+                                                                <button onClick={() => deleteItem(p.id, 'session')} className="text-zinc-400 hover:text-red-400"><Trash2 size={14}/></button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                        {projects.length === 0 && <div className="p-8 text-center text-zinc-500 italic">No hay sesiones activas.</div>}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* --- VIEW: FINANCIALS --- */}
+                            {view === 'stats' && (
+                                <div className="max-w-6xl mx-auto space-y-8 animate-in">
+                                    <div className="flex flex-col lg:flex-row gap-6">
+                                        <div className="w-full lg:w-1/3 space-y-6">
+                                            <div className="glass p-6 rounded-2xl border-l-4 border-indigo-500">
+                                                <h3 className="text-zinc-400 text-xs font-bold uppercase mb-4 flex items-center gap-2"><Settings size={14}/> Configuración</h3>
+                                                <div className="space-y-4">
+                                                    <div><label className="text-xs text-zinc-500 block mb-1">Meta Mensual</label><input type="number" value={financials.monthlyGoal} onChange={e => setFinancials({...financials, monthlyGoal: +e.target.value})} className="w-full bg-black/30 border border-zinc-800 rounded-lg p-2 text-white text-right"/></div>
+                                                    <div><label className="text-xs text-zinc-500 block mb-1">Costos Fijos</label><input type="number" value={financials.fixedCosts} onChange={e => setFinancials({...financials, fixedCosts: +e.target.value})} className="w-full bg-black/30 border border-zinc-800 rounded-lg p-2 text-white text-right"/></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="w-full lg:w-2/3 space-y-6">
+                                            <div className="grid grid-cols-2 gap-6">
+                                                <StatCard label="Ingresos" value={`$${currentRevenue.toLocaleString()}`} color="indigo" />
+                                                <StatCard label="Ganancia Neta" value={`$${netProfit.toLocaleString()}`} sub={`${profitMargin}% Margen`} color={netProfit >= 0 ? 'emerald' : 'rose'} />
+                                            </div>
+                                            <div className="glass p-8 rounded-2xl">
+                                                <h3 className="text-lg font-bold text-white mb-2">Progreso de Meta</h3>
+                                                {gapToGoal > 0 ? (
+                                                    <div className="flex items-end gap-2 mb-4">
+                                                        <span className="text-4xl font-bold text-white">${gapToGoal.toLocaleString()}</span>
+                                                        <span className="text-zinc-500 text-sm mb-1.5">faltantes</span>
+                                                    </div>
+                                                ) : <div className="text-emerald-400 font-bold text-xl">¡Meta Superada!</div>}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* --- VIEW: QUOTE --- */}
+                            {view === 'quote' && (
+                                <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-8 animate-in">
+                                    <div className="glass p-6 rounded-2xl space-y-5">
+                                        <h3 className="text-white font-bold">Configuración</h3>
+                                        <select onChange={handleClientSelect} value={quote.clientId} className="w-full bg-black/40 border border-zinc-700 rounded-xl p-3 text-white">
+                                            <option value="">-- Seleccionar Cliente --</option>
+                                            {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                        </select>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <input type="number" value={quote.trackingHrs} onChange={e=>setQuote({...quote, trackingHrs: +e.target.value})} className="w-full bg-black/40 border border-zinc-700 rounded-xl p-3 text-white" placeholder="Hrs Tracking"/>
+                                            <input type="number" value={quote.songs} onChange={e=>setQuote({...quote, songs: +e.target.value})} className="w-full bg-black/40 border border-zinc-700 rounded-xl p-3 text-white" placeholder="Canciones"/>
+                                        </div>
+                                        <textarea value={quote.terms} onChange={e=>setQuote({...quote, terms: e.target.value})} className="w-full bg-black/40 border border-zinc-700 rounded-xl p-3 text-white h-32"></textarea>
+                                    </div>
+                                    <div>
+                                        <div className="bg-white text-black rounded-xl shadow-2xl p-8 mb-6">
+                                            <div className="flex justify-between border-b pb-6 mb-6">
+                                                <h1 className="text-2xl font-bold">Cotización</h1>
+                                                <p>{new Date().toLocaleDateString()}</p>
+                                            </div>
+                                            <p className="font-bold text-xl mb-6">{quote.clientName || 'Cliente'}</p>
+                                            <table className="w-full text-sm mb-6">
+                                                <tbody>
+                                                    <tr><td>Tracking ({quote.trackingHrs}h)</td><td className="text-right font-bold">${quote.trackingHrs * rates.hourly}</td></tr>
+                                                    <tr><td>Mezcla ({quote.songs})</td><td className="text-right font-bold">${quote.songs * rates.mixStereo}</td></tr>
+                                                </tbody>
+                                            </table>
+                                            <div className="text-right text-3xl font-black mb-6">${quoteTotal}</div>
+                                            <p className="text-xs text-gray-500 whitespace-pre-wrap">{quote.terms}</p>
+                                        </div>
+                                        <button onClick={generatePDF} className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-4 rounded-xl shadow-lg flex items-center justify-center gap-2"><Download size={20} /> PDF</button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* --- VIEW: AI (RESTORED) --- */}
+                            {view === 'ai' && (
+                                <div className="h-[75vh] glass rounded-2xl flex flex-col overflow-hidden animate-in shadow-2xl">
+                                    <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                                        {aiChat.map((m, i) => (
+                                            <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                                <div className={`max-w-[80%] p-4 rounded-2xl text-sm leading-relaxed ${m.role === 'user' ? 'bg-indigo-600 text-white rounded-br-none' : 'bg-zinc-800 text-zinc-200 rounded-bl-none'}`}>
+                                                    {m.text}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        <div ref={chatEndRef}></div>
+                                    </div>
+                                    <div className="p-4 bg-black/20 border-t border-white/5 flex gap-3">
+                                        <input value={aiInput} onChange={e => setAiInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleChatSubmit()} placeholder="Escribe..." className="flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-4 text-white focus:border-indigo-500 outline-none" />
+                                        <button onClick={handleChatSubmit} disabled={isAiLoading} className="bg-indigo-600 hover:bg-indigo-500 text-white p-3 rounded-xl disabled:opacity-50"><Send size={18} /></button>
+                                    </div>
+                                </div>
+                            )}
+
+                        </div>
+                    </main>
+
+                    {/* PDF HIDDEN */}
+                    <div id="pdf-content">
+                        <div style={{ padding: '40px' }}>
+                            <h1>COTIZACIÓN</h1>
+                            <p><strong>Cliente:</strong> {quote.clientName}</p>
+                            <hr/>
+                            <p><strong>Total:</strong> ${quoteTotal}</p>
+                            <p style={{fontSize: '12px'}}>{quote.terms}</p>
+                        </div>
+                    </div>
+
+                    {/* MODAL */}
+                    {showModal && (
+                        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                            <div className="bg-[#0f0f0f] border border-zinc-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden animate-in">
+                                <div className="p-5 border-b border-zinc-800 flex justify-between items-center">
+                                    <h3 className="text-white font-bold">{modalType === 'client' ? 'Nuevo Cliente' : 'Nueva Sesión'}</h3>
+                                    <button onClick={() => setShowModal(false)}><X size={20} className="text-zinc-500"/></button>
+                                </div>
+                                <div className="p-6 space-y-4">
+                                    {modalType === 'client' ? (
+                                        <>
+                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white" placeholder="Nombre" onChange={e => setEditingItem({...editingItem, name: e.target.value})} />
+                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white" placeholder="Valor ($)" type="number" onChange={e => setEditingItem({...editingItem, value: e.target.value})} />
+                                            <textarea className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white h-24" placeholder="Notas" onChange={e => setEditingItem({...editingItem, notes: e.target.value})} />
+                                            <button onClick={() => handleSaveItem()} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold">Guardar</button>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <select className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white" onChange={e => setEditingItem({...editingItem, clientId: Number(e.target.value)})}>
+                                                <option value="">Seleccionar Cliente</option>
+                                                {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                            </select>
+                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white" placeholder="Nombre Track" onChange={e => setEditingItem({...editingItem, track: e.target.value})} />
+                                            <input className="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-white" placeholder="Fee ($)" type="number" onChange={e => setEditingItem({...editingItem, fee: e.target.value})} />
+                                            <button onClick={() => handleSaveItem()} className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold">Guardar</button>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<StudioOS />);
+    </script>
+</body>
+</html>
